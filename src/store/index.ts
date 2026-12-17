@@ -158,6 +158,17 @@ function notifySyncError() {
   }
 }
 
+// อ่านข้อมูลจาก DB ไม่ได้ (เช่น Supabase ถูก pause) — ไม่งั้นผู้ใช้จะเห็นแค่
+// รายการว่างเปล่าแล้วเข้าใจว่าข้อมูลหาย
+function notifyLoadError() {
+  if (typeof window !== 'undefined') {
+    toast.error(
+      'เชื่อมต่อฐานข้อมูลไม่ได้ — ข้อมูลที่แสดงอาจไม่ครบหรือไม่อัปเดต กรุณาแจ้งผู้ดูแลระบบ',
+      { id: 'load-error', duration: Infinity },
+    )
+  }
+}
+
 async function syncToSupabase(key: string, value: any) {
   if (!hasSupabase || !supabase) return
   try {
@@ -319,6 +330,7 @@ async function fetchTicketsFromSupabase(): Promise<TicketRow[] | null> {
     return (ticketRows || []).map((r: any) => rowToTicket(r, logsByTicket[r.id] || []))
   } catch (e) {
     console.error('Supabase fetch tickets error:', e)
+    notifyLoadError()
     return null
   }
 }
@@ -701,6 +713,7 @@ async function fetchProjectsWithLogs(): Promise<ProjectExtended[] | null> {
     return (projRows || []).map((r: any) => ({ ...rowToProject(r), workLogs: logsByProject[r.id] || [] }))
   } catch (e) {
     console.error('Supabase fetch projects error:', e)
+    notifyLoadError()
     return null
   }
 }
@@ -783,6 +796,7 @@ async function fetchTableRows<T>(table: string, mapper: (r: any) => T, orderCol 
     return (data || []).map(mapper)
   } catch (e) {
     console.error(`Supabase fetch ${table} error:`, e)
+    notifyLoadError()
     return null
   }
 }
